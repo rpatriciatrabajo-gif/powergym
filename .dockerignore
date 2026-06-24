@@ -1,0 +1,37 @@
+# ============================================================
+# .dockerignore — Archivos excluidos de la imagen Docker
+# ============================================================
+
+# Git
+.git
+.gitignore
+
+# Scripts de setup y diagnóstico (solo uso local, NO van al contenedor)
+*.sql
+crear-usuario.js
+docker-entrypoint.sh
+
+# Configuración de ejemplo (el real sí se incluye)
+supabase-config.example.js
+
+# Docker (no copiar dentro de sí mismo)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentación
+*.md
+
+# Node
+node_modules
+npm-debug.log
+package.json
+package-lock.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Variables de entorno
+.env
+.env.*

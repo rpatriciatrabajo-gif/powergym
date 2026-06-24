@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PowerGym — Portal Alumno</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --negro: #0a0a0a;
+    --gris-oscuro: #111827;
+    --gris-medio: #1f2937;
+    --gris-claro: #374151;
+    --acento: #f59e0b;
+    --blanco: #ffffff;
+    --texto-muted: #9ca3af;
+    --verde: #10b981;
+    --rojo: #ef4444;
+    --azul: #3b82f6;
+    --violeta: #8b5cf6;
+    --gradiente: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--negro);
+    color: var(--blanco);
+    display: flex; min-height: 100vh;
+  }
+
+  /* ========== SIDEBAR ========== */
+  .sidebar {
+    width: 240px; min-height: 100vh;
+    background: var(--gris-oscuro);
+    border-right: 1px solid rgba(255,255,255,0.06);
+    display: flex; flex-direction: column;
+    padding: 1.5rem 0;
+    position: fixed; top: 0; left: 0; z-index: 100;
+    transition: transform 0.3s;
+  }
+
+  .sidebar-logo {
+    font-size: 1.3rem; font-weight: 900; padding: 0 1.5rem 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    background: var(--gradiente);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .sidebar-user {
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .user-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--gradiente);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1rem; color: var(--negro);
+    margin-bottom: 0.6rem;
+  }
+
+  .user-name { font-weight: 700; font-size: 0.9rem; }
+  .user-dni  { font-size: 0.75rem; color: var(--texto-muted); }
+
+  .badge-cuota {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 50px;
+    font-size: 0.7rem; font-weight: 700;
+    margin-top: 0.3rem;
+  }
+  .badge-ok  { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+  .badge-vencida { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+  .sidebar-nav { padding: 1rem 0; flex: 1; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    color: var(--texto-muted);
+    cursor: pointer; font-size: 0.9rem; font-weight: 500;
+    transition: background 0.2s, color 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--blanco); }
+  .nav-item.active {
+    background: rgba(245,158,11,0.1);
+    color: var(--acento);
+    border-left-color: var(--acento);
+  }
+  .nav-item .icon { font-size: 1.1rem; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .btn-logout {
+    width: 100%; padding: 0.6rem;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 8px;
+    color: #fca5a5; font-size: 0.83rem; font-weight: 600;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .btn-logout:hover { background: rgba(239,68,68,0.2); }
+
+  /* ========== MAIN CONTENT ========== */
+  .main {
+    margin-left: 240px;
+    flex: 1; padding: 2rem;
+    min-height: 100vh;
+  }
+
+  .page-header {
+    margin-bottom: 2rem;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+
+  .page-title { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.3px; }
+  .page-sub   { color: var(--texto-muted); font-size: 0.9rem; margin-top: 0.2rem; }
+
+  /* ========== VIEWS ========== */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ========== ALERTA CUOTA ========== */
+  .alerta-cuota {
+    background: rgba(239,68,68,0.12);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 0.8rem;
+    font-size: 0.9rem;
+  }
+  .alerta-cuota.hidden { display: none; }
+
+  /* ========== CARDS GRID ========== */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem; margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 1.3rem;
+  }
+
+  .stat-card-label { font-size: 0.75rem; color: var(--texto-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
+  .stat-card-value { font-size: 1.8rem; font-weight: 900; line-height: 1; }
+  .stat-card-sub   { font-size: 0.78rem; color: var(--texto-muted); margin-top: 0.3rem; }
+
+  .color-verde   { color: var(--verde); }
+  .color-acento  { color: var(--acento); }
+  .color-azul    { color: var(--azul); }
+  .color-violeta { color: var(--violeta); }
+
+  /* ========== QR ========== */
+  .qr-card {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    max-width: 320px;
+  }
+
+  .qr-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.4rem; }
+  .qr-sub   { font-size: 0.82rem; color: var(--texto-muted); margin-bottom: 1.2rem; }
+
+  #qr-container {
+    background: white;
+    border-radius: 12px;
+    padding: 14px;
+    display: inline-block;
+    margin-bottom: 1rem;
+  }
+
+  .qr-dni {
+    font-size: 0.78rem; color: var(--texto-muted);
+    font-family: monospace; letter-spacing: 1px;
+  }
+
+  /* ========== LAYOUT DASHBOARD ========== */
+  .dashboard-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .dashboard-layout { grid-template-columns: 1fr; }
+  }
+
+  /* ========== RUTINA ========== */
+  .rutina-card {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .rutina-header {
+    background: var(--gradiente);
+    padding: 1.2rem 1.5rem;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .rutina-header h3 { font-size: 1rem; font-weight: 800; color: var(--negro); }
+  .rutina-phase-badge {
+    background: rgba(0,0,0,0.2);
+    padding: 0.2rem 0.7rem;
+    border-radius: 50px;
+    font-size: 0.72rem; font-weight: 700; color: var(--negro);
+  }
+
+  .rutina-tabs {
+    display: flex; border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 0 1rem;
+  }
+
+  .rutina-tab {
+    padding: 0.7rem 1rem;
+    font-size: 0.83rem; font-weight: 600;
+    color: var(--texto-muted);
+    cursor: pointer; border-bottom: 2px solid transparent;
+    transition: color 0.2s;
+  }
+  .rutina-tab.active { color: var(--acento); border-bottom-color: var(--acento); }
+
+  .rutina-body { padding: 1rem; }
+
+  .ejercicio-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 0.8rem;
+    padding: 0.8rem;
+    border-radius: 10px;
+    margin-bottom: 0.5rem;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    align-items: center;
+    transition: background 0.2s;
+  }
+  .ejercicio-row:hover { background: rgba(255,255,255,0.04); }
+
+  .ejercicio-nombre { font-weight: 600; font-size: 0.88rem; }
+  .ejercicio-musculo { font-size: 0.72rem; color: var(--texto-muted); }
+
+  .ej-chip {
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.7rem; font-weight: 700;
+    text-align: center;
+  }
+  .chip-series { background: rgba(245,158,11,0.15); color: var(--acento); }
+  .chip-reps   { background: rgba(59,130,246,0.15);  color: var(--azul); }
+  .chip-rest   { background: rgba(16,185,129,0.15);  color: var(--verde); }
+
+  /* ========== RESERVAS ========== */
+
+  /* Filtro días */
+  .dias-filtro {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+    margin-bottom: 1.2rem;
+  }
+  .dia-btn {
+    padding: 0.4rem 1rem;
+    border-radius: 50px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: var(--gris-medio);
+    color: var(--texto-muted);
+    font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .dia-btn:hover { border-color: rgba(245,158,11,0.4); color: var(--blanco); }
+  .dia-btn.active {
+    background: rgba(245,158,11,0.15);
+    border-color: var(--acento);
+    color: var(--acento);
+  }
+
+  .clases-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1rem;
+  }
+
+  .clases-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--texto-muted);
+    font-size: 0.9rem;
+  }
+
+  .clase-card {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 1.2rem;
+    transition: border-color 0.2s;
+  }
+  .clase-card:hover { border-color: rgba(245,158,11,0.3); }
+
+  .clase-card-header {
+    display: flex; justify-content: space-between;
+    margin-bottom: 0.6rem;
+  }
+
+  .clase-nombre { font-weight: 700; font-size: 0.95rem; }
+  .clase-cupos  { font-size: 0.75rem; color: var(--texto-muted); }
+  .cupos-ok     { color: var(--verde); }
+  .cupos-lleno  { color: var(--rojo); }
+
+  .clase-horario { font-size: 0.82rem; color: var(--texto-muted); margin-bottom: 0.3rem; }
+  .clase-profe   { font-size: 0.78rem; color: var(--acento); margin-bottom: 0.8rem; }
+
+  .btn-reservar {
+    width: 100%;
+    padding: 0.55rem;
+    border-radius: 8px;
+    font-size: 0.82rem; font-weight: 700;
+    cursor: pointer; border: none;
+    transition: opacity 0.2s;
+  }
+  .btn-reservar.disponible {
+    background: rgba(245,158,11,0.15);
+    border: 1px solid rgba(245,158,11,0.3);
+    color: var(--acento);
+  }
+  .btn-reservar.reservado {
+    background: rgba(16,185,129,0.15);
+    border: 1px solid rgba(16,185,129,0.3);
+    color: var(--verde);
+  }
+  .btn-reservar.lleno {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.2);
+    color: #fca5a5; cursor: not-allowed;
+  }
+
+  /* ========== PAGOS ========== */
+  .pagos-card {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .pagos-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .pagos-table th {
+    background: rgba(255,255,255,0.04);
+    padding: 0.7rem 1rem;
+    text-align: left; font-weight: 600;
+    color: var(--texto-muted); font-size: 0.75rem; text-transform: uppercase;
+  }
+  .pagos-table td { padding: 0.8rem 1rem; border-top: 1px solid rgba(255,255,255,0.04); }
+
+  .status-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 50px; font-size: 0.7rem; font-weight: 700;
+  }
+  .status-pagado   { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+  .status-pendiente { background: rgba(245,158,11,0.2); color: #fcd34d; }
+  .status-vencido  { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+  /* Upload comprobante */
+  .upload-zone {
+    background: var(--gris-medio);
+    border: 2px dashed rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    margin-top: 1rem;
+  }
+  .upload-zone:hover { border-color: var(--acento); background: rgba(245,158,11,0.04); }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+  .upload-text { font-size: 0.9rem; color: var(--texto-muted); }
+  .upload-text strong { color: var(--acento); }
+  .upload-input { display: none; }
+
+  /* ========== MÉTRICAS ========== */
+  .metricas-form {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem; margin-bottom: 1rem;
+  }
+
+  .field label { display: block; font-size: 0.78rem; color: var(--texto-muted); margin-bottom: 0.3rem; }
+
+  .field input {
+    width: 100%;
+    background: var(--gris-oscuro);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 0.6rem 0.8rem;
+    color: var(--blanco); font-size: 0.9rem;
+    transition: border-color 0.2s;
+  }
+  .field input:focus { outline: none; border-color: var(--acento); }
+
+  .btn-save {
+    background: var(--gradiente);
+    color: var(--negro);
+    border: none; cursor: pointer;
+    padding: 0.7rem 1.8rem;
+    border-radius: 8px;
+    font-size: 0.9rem; font-weight: 700;
+    transition: opacity 0.2s;
+  }
+  .btn-save:hover { opacity: 0.9; }
+
+  .metricas-history {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-top: 1.5rem;
+  }
+
+  .history-header {
+    padding: 1rem 1.2rem;
+    font-weight: 700; font-size: 0.9rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .section-header {
+    font-weight: 700; font-size: 1.05rem;
+    margin-bottom: 1rem; padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--verde);
+    color: var(--negro);
+    padding: 0.8rem 1.4rem;
+    border-radius: 10px; font-weight: 700; font-size: 0.88rem;
+    z-index: 9999;
+    transform: translateY(100px); opacity: 0;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { background: var(--rojo); color: var(--blanco); }
+</style>
+</head>
+<body>
+
+<!-- ========== SIDEBAR ========== -->
+<aside class="sidebar">
+  <div class="sidebar-logo">⚡ PowerGym</div>
+  <div class="sidebar-user">
+    <div class="user-avatar" id="user-avatar">JP</div>
+    <div class="user-name" id="user-name">Juan Pérez</div>
+    <div class="user-dni"  id="user-dni">DNI: 35123456</div>
+    <span class="badge-cuota badge-ok" id="cuota-badge">✓ Cuota al día</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" onclick="showView('dashboard', this)">
+      <span class="icon">🏠</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showView('rutinas', this)">
+      <span class="icon">💪</span> Mi Rutina
+    </div>
+    <div class="nav-item" onclick="showView('reservas', this)">
+      <span class="icon">📅</span> Clases y Reservas
+    </div>
+    <div class="nav-item" onclick="showView('pagos', this)">
+      <span class="icon">💳</span> Mis Pagos
+    </div>
+    <div class="nav-item" onclick="showView('metricas', this)">
+      <span class="icon">📊</span> Métricas Corporales
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="logout()">← Cerrar Sesión</button>
+  </div>
+</aside>
+
+<!-- ========== MAIN ========== -->
+<main class="main">
+
+  <!-- ===== VIEW: DASHBOARD ===== -->
+  <div class="view active" id="view-dashboard">
+    <div class="page-header">
+      <div>
+        <div class="page-title">¡Hola, <span id="greeting-name">Juan</span>! 👋</div>
+        <div class="page-sub">Lunes 22 de Junio, 2026</div>
+      </div>
+    </div>
+
+    <!-- Alerta cuota vencida -->
+    <div class="alerta-cuota hidden" id="alerta-cuota">
+      🚨 <div>
+        <strong>Cuota vencida.</strong> Tu acceso a las rutinas está bloqueado.
+        Regularizá tu pago en la sección "Mis Pagos" para continuar entrenando.
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="cards-grid">
+      <div class="stat-card">
+        <div class="stat-card-label">Días Activo</div>
+        <div class="stat-card-value color-acento" id="dias-activo">47</div>
+        <div class="stat-card-sub">desde tu inscripción</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Fase Actual</div>
+        <div class="stat-card-value color-violeta" style="font-size:1.2rem" id="fase-actual">Fuerza Base</div>
+        <div class="stat-card-sub" id="fase-nivel">Nivel 2</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Clases este Mes</div>
+        <div class="stat-card-value color-azul">12</div>
+        <div class="stat-card-sub">de 16 posibles</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Estado Cuota</div>
+        <div class="stat-card-value color-verde" id="cuota-status-card">Al día ✓</div>
+        <div class="stat-card-sub" id="cuota-periodo">Junio 2026</div>
+      </div>
+    </div>
+
+    <!-- Dashboard layout -->
+    <div class="dashboard-layout">
+      <!-- Próximas clases -->
+      <div>
+        <div class="section-header">📅 Mis próximas reservas</div>
+        <div style="display:flex; flex-direction:column; gap:0.7rem;" id="proximas-reservas">
+          <!-- Se renderiza dinámicamente con JS -->
+        </div>
+      </div>
+
+      <!-- QR -->
+      <div class="qr-card">
+        <div class="qr-title">Tu Código de Acceso</div>
+        <div class="qr-sub">Mostrá este QR al ingresar al gimnasio</div>
+        <div id="qr-container"></div>
+        <div class="qr-dni" id="qr-token-text">TOKEN: ••••••••</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: RUTINAS ===== -->
+  <div class="view" id="view-rutinas">
+    <div class="page-header">
+      <div>
+        <div class="page-title">💪 Mi Rutina</div>
+        <div class="page-sub" id="rutina-sub">Fase Fuerza Base — Nivel 2 (Días 31-60)</div>
+      </div>
+    </div>
+
+    <!-- Bloqueo por cuota -->
+    <div class="alerta-cuota hidden" id="alerta-rutina">
+      🔒 <div><strong>Rutina bloqueada.</strong> Regularizá tu cuota para acceder a tu plan de entrenamiento.</div>
+    </div>
+
+    <div id="rutina-content">
+      <div class="rutina-card">
+        <div class="rutina-header">
+          <h3 id="rutina-nombre-header">Fuerza Base — 3 días/semana</h3>
+          <span class="rutina-phase-badge" id="rutina-phase-badge">Nivel 2 · Día 47</span>
+        </div>
+        <div class="rutina-tabs">
+          <div class="rutina-tab active" onclick="showRutinaDay(1, this)">Día 1</div>
+          <div class="rutina-tab" onclick="showRutinaDay(2, this)">Día 2</div>
+          <div class="rutina-tab" onclick="showRutinaDay(3, this)">Día 3</div>
+        </div>
+        <div class="rutina-body" id="rutina-body">
+          <!-- Ejercicios se renderizan aquí -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: RESERVAS ===== -->
+  <div class="view" id="view-reservas">
+    <div class="page-header">
+      <div>
+        <div class="page-title">📅 Clases y Reservas</div>
+        <div class="page-sub">Reservá tu lugar en las clases grupales</div>
+      </div>
+    </div>
+
+    <!-- Filtro por día -->
+    <div class="dias-filtro" id="dias-filtro">
+      <button class="dia-btn active" onclick="filtrarDia('Todos', this)">Todos</button>
+      <button class="dia-btn" onclick="filtrarDia('Lunes', this)">Lunes</button>
+      <button class="dia-btn" onclick="filtrarDia('Martes', this)">Martes</button>
+      <button class="dia-btn" onclick="filtrarDia('Miércoles', this)">Miércoles</button>
+      <button class="dia-btn" onclick="filtrarDia('Jueves', this)">Jueves</button>
+      <button class="dia-btn" onclick="filtrarDia('Viernes', this)">Viernes</button>
+      <button class="dia-btn" onclick="filtrarDia('Sábado', this)">Sábado</button>
+    </div>
+
+    <div class="clases-grid" id="clases-grid"></div>
+  </div>
+
+  <!-- ===== VIEW: PAGOS ===== -->
+  <div class="view" id="view-pagos">
+    <div class="page-header">
+      <div>
+        <div class="page-title">💳 Mis Pagos</div>
+        <div class="page-sub">Historial de cuotas y carga de comprobantes</div>
+      </div>
+    </div>
+
+    <div class="pagos-card" style="margin-bottom:1.5rem">
+      <table class="pagos-table">
+        <thead>
+          <tr>
+            <th>Período</th>
+            <th>Monto</th>
+            <th>Fecha Pago</th>
+            <th>Estado</th>
+            <th>Comprobante</th>
+          </tr>
+        </thead>
+        <tbody id="pagos-tbody">
+          <!-- Se renderiza con JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-header">📎 Subir comprobante de pago</div>
+    <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">📤</div>
+      <div class="upload-text">
+        <strong>Hacé clic aquí</strong> o arrastrá tu comprobante<br>
+        <small>JPG, PNG o PDF · Máx. 5MB</small>
+      </div>
+      <input type="file" class="upload-input" id="file-input" accept="image/*,.pdf" onchange="handleFileUpload(this)">
+    </div>
+    <div id="upload-preview" style="margin-top:0.8rem; font-size:0.85rem; color:var(--verde);"></div>
+  </div>
+
+  <!-- ===== VIEW: MÉTRICAS ===== -->
+  <div class="view" id="view-metricas">
+    <div class="page-header">
+      <div>
+        <div class="page-title">📊 Métricas Corporales</div>
+        <div class="page-sub">Registrá tu evolución y seguí tu progreso</div>
+      </div>
+    </div>
+
+    <div class="metricas-form">
+      <div class="section-header">Nueva Medición — <span id="fecha-hoy"></span></div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Peso (kg)</label>
+          <input type="number" id="m-peso" placeholder="75.5" step="0.1">
+        </div>
+        <div class="field">
+          <label>Altura (cm)</label>
+          <input type="number" id="m-altura" placeholder="175" step="0.5">
+        </div>
+        <div class="field">
+          <label>Pecho (cm)</label>
+          <input type="number" id="m-pecho" placeholder="95" step="0.5">
+        </div>
+        <div class="field">
+          <label>Cintura (cm)</label>
+          <input type="number" id="m-cintura" placeholder="82" step="0.5">
+        </div>
+        <div class="field">
+          <label>Cadera (cm)</label>
+          <input type="number" id="m-cadera" placeholder="96" step="0.5">
+        </div>
+        <div class="field">
+          <label>Brazo (cm)</label>
+          <input type="number" id="m-brazo" placeholder="34" step="0.5">
+        </div>
+        <div class="field">
+          <label>Muslo (cm)</label>
+          <input type="number" id="m-muslo" placeholder="55" step="0.5">
+        </div>
+      </div>
+      <button class="btn-save" onclick="guardarMetrica()">💾 Guardar Medición</button>
+    </div>
+
+    <div class="metricas-history">
+      <div class="history-header">📈 Historial de mediciones</div>
+      <table class="pagos-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Peso</th>
+            <th>IMC</th>
+            <th>Cintura</th>
+            <th>Brazo</th>
+          </tr>
+        </thead>
+        <tbody id="metricas-tbody">
+          <tr>
+            <td>01/06/2026</td><td>80.2 kg</td><td>26.2</td><td>86 cm</td><td>33 cm</td>
+          </tr>
+          <tr>
+            <td>15/05/2026</td><td>82.0 kg</td><td>26.8</td><td>88 cm</td><td>32 cm</td>
+          </tr>
+          <tr>
+            <td>01/05/2026</td><td>84.5 kg</td><td>27.6</td><td>91 cm</td><td>31 cm</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATOS DEL ALUMNO — cargados desde Supabase al iniciar
+// ============================================================
+let alumno = null;
+
+async function cargarAlumno() {
+  const sesion = await requerirAuth('alumno');
+  if (!sesion) return null;
+  return sesion.perfil;
+}
+
+// LÓGICA DE RUTINAS POR FASE (core business logic)
+const fases = [
+  { nivel: 1, nombre: 'Adaptación',       descripcion: '0-30 días',   desde: 0,   hasta: 30  },
+  { nivel: 2, nombre: 'Fuerza Base',      descripcion: '31-60 días',  desde: 31,  hasta: 60  },
+  { nivel: 3, nombre: 'Hipertrofia',      descripcion: '61-90 días',  desde: 61,  hasta: 90  },
+  { nivel: 4, nombre: 'Definición',       descripcion: '91-120 días', desde: 91,  hasta: 120 },
+  { nivel: 5, nombre: 'Alto Rendimiento', descripcion: '121+ días',   desde: 121, hasta: 9999}
+];
+
+const ejerciciosPorFase = {
+  2: {  // Fuerza Base
+    1: [
+      { nombre: 'Sentadilla con barra',  musculo: 'Cuádriceps / Glúteos', series: 4, reps: '8-10', descanso: 90 },
+      { nombre: 'Press de banca plano',  musculo: 'Pectorales / Tríceps', series: 4, reps: '8-10', descanso: 90 },
+      { nombre: 'Peso muerto rumano',    musculo: 'Isquiotibiales / Glúteos', series: 3, reps: '10', descanso: 90 },
+      { nombre: 'Press militar',         musculo: 'Hombros / Tríceps',    series: 3, reps: '10', descanso: 75 },
+      { nombre: 'Plancha abdominal',     musculo: 'Core',                 series: 3, reps: '45 seg', descanso: 45 },
+    ],
+    2: [
+      { nombre: 'Dominadas asistidas',   musculo: 'Dorsal / Bíceps',     series: 4, reps: '6-8', descanso: 90 },
+      { nombre: 'Remo con barra',        musculo: 'Dorsal / Romboides',  series: 4, reps: '8-10', descanso: 75 },
+      { nombre: 'Curl de bíceps',        musculo: 'Bíceps',               series: 3, reps: '10-12', descanso: 60 },
+      { nombre: 'Extensión tríceps polea', musculo: 'Tríceps',           series: 3, reps: '12',  descanso: 60 },
+      { nombre: 'Hip thrust',            musculo: 'Glúteos / Isquios',   series: 4, reps: '10', descanso: 75 },
+    ],
+    3: [
+      { nombre: 'Prensa de piernas',     musculo: 'Cuádriceps',          series: 4, reps: '10-12', descanso: 75 },
+      { nombre: 'Elevaciones laterales', musculo: 'Hombros',              series: 3, reps: '12-15', descanso: 60 },
+      { nombre: 'Face pull',             musculo: 'Hombros / Manguito',  series: 3, reps: '15', descanso: 60 },
+      { nombre: 'Cardio LISS',           musculo: 'Sistema cardiovascular', series: 1, reps: '20 min', descanso: 0 },
+      { nombre: 'Abdominales bicicleta', musculo: 'Core / Oblicuos',    series: 3, reps: '20', descanso: 45 },
+    ]
+  }
+};
+
+const clases = [
+  { id:'c1', nombre:'🚴 Spinning', horario:'07:00', dia:'Lunes',    cupo: 20, reservas: 18, profe: 'Prof. Martínez', reservado: false },
+  { id:'c2', nombre:'🧘 Yoga',    horario:'09:00', dia:'Martes',   cupo: 15, reservas: 8,  profe: 'Prof. García',   reservado: false },
+  { id:'c3', nombre:'🏋️ CrossFit', horario:'18:00', dia:'Miércoles',cupo: 20, reservas: 20, profe: 'Prof. López',   reservado: false },
+  { id:'c4', nombre:'🥊 Boxeo',   horario:'18:00', dia:'Jueves',   cupo: 12, reservas: 5,  profe: 'Prof. Gómez',    reservado: false },
+  { id:'c5', nombre:'🤸 Funcional',horario:'19:30', dia:'Viernes',  cupo: 18, reservas: 12, profe: 'Prof. Díaz',    reservado: false },
+  { id:'c6', nombre:'🧘 Pilates', horario:'09:00', dia:'Sábado',   cupo: 10, reservas: 9,  profe: 'Prof. Torres',   reservado: false },
+];
+
+const pagos = [
+  { periodo: 'Junio 2026',    monto: '$25.000', fecha: '05/06/2026', estado: 'pagado' },
+  { periodo: 'Mayo 2026',     monto: '$25.000', fecha: '03/05/2026', estado: 'pagado' },
+  { periodo: 'Abril 2026',    monto: '$22.000', fecha: '01/04/2026', estado: 'pagado' },
+  { periodo: 'Marzo 2026',    monto: '$22.000', fecha: '-',           estado: 'vencido' },
+];
+
+// ============================================================
+// INICIALIZACIÓN
+// ============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  // Cargar alumno desde Supabase (si hay sesión activa)
+  const perfil = await cargarAlumno();
+  if (perfil) {
+    alumno = {
+      id: perfil.id,
+      nombre: perfil.nombre,
+      apellido: perfil.apellido,
+      dni: perfil.dni,
+      fecha_inscripcion: new Date(perfil.fecha_inscripcion),
+      qr_token: perfil.qr_token,
+      cuota_al_dia: true  // se valida abajo con v_estado_cuotas
+    };
+    // Verificar cuota real
+    const { data: cuota } = await window.sb
+      .from('v_estado_cuotas')
+      .select('cuota_al_dia')
+      .eq('alumno_id', perfil.id)
+      .single();
+    if (cuota) alumno.cuota_al_dia = cuota.cuota_al_dia;
+  }
+  // Si no hay sesión Supabase, usar datos demo para preview local
+  if (!alumno) {
+    alumno = {
+      id: 'demo',
+      nombre: 'Juan', apellido: 'Pérez', dni: '35123456',
+      fecha_inscripcion: new Date('2026-05-06'),
+      qr_token: 'QR-DEMO-35123456', cuota_al_dia: true
+    };
+  }
+
+  // Calcular días activo
+  const hoy = new Date();
+  const diasActivo = Math.floor((hoy - alumno.fecha_inscripcion) / (1000 * 60 * 60 * 24));
+
+  // Obtener fase
+  const fase = fases.find(f => diasActivo >= f.desde && diasActivo <= f.hasta) || fases[4];
+
+  // Actualizar UI
+  document.getElementById('user-avatar').textContent = alumno.nombre[0] + alumno.apellido[0];
+  document.getElementById('user-name').textContent   = alumno.nombre + ' ' + alumno.apellido;
+  document.getElementById('user-dni').textContent    = 'DNI: ' + alumno.dni;
+  document.getElementById('greeting-name').textContent = alumno.nombre;
+  document.getElementById('dias-activo').textContent = diasActivo;
+  document.getElementById('fase-actual').textContent = fase.nombre;
+  document.getElementById('fase-nivel').textContent  = 'Nivel ' + fase.nivel;
+  document.getElementById('fecha-hoy').textContent   = hoy.toLocaleDateString('es-AR', { day:'2-digit', month:'long', year:'numeric' });
+
+  // Estado cuota
+  if (!alumno.cuota_al_dia) {
+    document.getElementById('cuota-badge').className = 'badge-cuota badge-vencida';
+    document.getElementById('cuota-badge').textContent = '⚠ Cuota vencida';
+    document.getElementById('alerta-cuota').classList.remove('hidden');
+    document.getElementById('alerta-rutina').classList.remove('hidden');
+    document.getElementById('cuota-status-card').textContent = 'Vencida ⚠';
+    document.getElementById('cuota-status-card').className = 'stat-card-value color-rojo';
+  }
+
+  // Subpágina rutinas
+  document.getElementById('rutina-sub').textContent = `Fase ${fase.nombre} — Nivel ${fase.nivel} (${fase.descripcion})`;
+  document.getElementById('rutina-nombre-header').textContent = `${fase.nombre} — 3 días/semana`;
+  document.getElementById('rutina-phase-badge').textContent = `Nivel ${fase.nivel} · Día ${diasActivo}`;
+
+  // Generar QR
+  generarQR();
+
+  // Renderizar páginas
+  renderClases();
+  renderProximasReservas();
+  renderPagos();
+  renderRutinaDay(1);
+});
+
+// ============================================================
+// GENERAR CÓDIGO QR
+// ============================================================
+function generarQR() {
+  const contenedor = document.getElementById('qr-container');
+  contenedor.innerHTML = '';
+  new QRCode(contenedor, {
+    text: `POWERGYM|${alumno.dni}|${alumno.qr_token}`,
+    width: 180, height: 180,
+    colorDark: '#000000', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+  document.getElementById('qr-token-text').textContent = `DNI: ${alumno.dni}`;
+}
+
+// ============================================================
+// NAVEGACIÓN ENTRE VISTAS
+// ============================================================
+function showView(viewId, navEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + viewId).classList.add('active');
+  if (navEl) navEl.classList.add('active');
+}
+
+// ============================================================
+// RENDERIZAR EJERCICIOS DE RUTINA (lógica de fase automática)
+// ============================================================
+let currentRutinaDay = 1;
+
+function renderRutinaDay(dia) {
+  currentRutinaDay = dia;
+  const hoy = new Date();
+  const diasActivo = Math.floor((hoy - alumno.fecha_inscripcion) / (1000 * 60 * 60 * 24));
+  const fase = fases.find(f => diasActivo >= f.desde && diasActivo <= f.hasta) || fases[4];
+  const ejercicios = (ejerciciosPorFase[fase.nivel] || ejerciciosPorFase[2])[dia] || [];
+
+  const body = document.getElementById('rutina-body');
+  if (!alumno.cuota_al_dia) {
+    body.innerHTML = '<div style="text-align:center; padding:2rem; color:var(--texto-muted);">🔒 Regularizá tu cuota para ver tu rutina</div>';
+    return;
+  }
+
+  body.innerHTML = ejercicios.map(e => `
+    <div class="ejercicio-row">
+      <div>
+        <div class="ejercicio-nombre">${e.nombre}</div>
+        <div class="ejercicio-musculo">${e.musculo}</div>
+      </div>
+      <span class="ej-chip chip-series">${e.series} series</span>
+      <span class="ej-chip chip-reps">${e.reps} reps</span>
+      <span class="ej-chip chip-rest">${e.descanso > 0 ? e.descanso + 's' : '—'}</span>
+    </div>
+  `).join('');
+}
+
+function showRutinaDay(dia, tabEl) {
+  document.querySelectorAll('.rutina-tab').forEach(t => t.classList.remove('active'));
+  tabEl.classList.add('active');
+  renderRutinaDay(dia);
+}
+
+// ============================================================
+// RENDERIZAR CLASES Y RESERVAS
+// ============================================================
+let diaFiltroActual = 'Todos';
+
+function filtrarDia(dia, btnEl) {
+  diaFiltroActual = dia;
+  document.querySelectorAll('.dia-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  renderClases();
+}
+
+function renderClases() {
+  const grid = document.getElementById('clases-grid');
+  const lista = diaFiltroActual === 'Todos'
+    ? clases
+    : clases.filter(c => c.dia === diaFiltroActual);
+
+  if (lista.length === 0) {
+    grid.innerHTML = '<div class="clases-empty">😕 No hay clases para este día.</div>';
+    return;
+  }
+
+  grid.innerHTML = lista.map(c => {
+    // Cupos libres sin contar la reserva propia
+    const disponibles = c.cupo - c.reservas;
+    const lleno       = disponibles <= 0 && !c.reservado;
+
+    // Texto y clase del badge de cupos
+    let cuposText, cuposClass;
+    if (c.reservado) {
+      cuposText  = '✓ Tu lugar';
+      cuposClass = 'cupos-ok';
+    } else if (lleno) {
+      cuposText  = '¡Sin cupos!';
+      cuposClass = 'cupos-lleno';
+    } else {
+      cuposText  = disponibles + ' cupo' + (disponibles !== 1 ? 's' : '');
+      cuposClass = disponibles <= 3 ? 'cupos-lleno' : 'cupos-ok'; // alerta si quedan ≤ 3
+    }
+
+    const btnClass = c.reservado ? 'reservado' : lleno ? 'lleno' : 'disponible';
+    const btnText  = c.reservado ? '✓ Reservado — cancelar' : lleno ? 'Sin cupos' : 'Reservar lugar';
+
+    return `
+      <div class="clase-card">
+        <div class="clase-card-header">
+          <div class="clase-nombre">${c.nombre}</div>
+          <span class="clase-cupos ${cuposClass}">${cuposText}</span>
+        </div>
+        <div class="clase-horario">📆 ${c.dia} · ${c.horario} hs</div>
+        <div class="clase-profe">👤 ${c.profe}</div>
+        <button class="btn-reservar ${btnClass}"
+          onclick="reservarClase('${c.id}')"
+          ${lleno ? 'disabled' : ''}>
+          ${btnText}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+// Sistema de reservas con control de cupos
+function reservarClase(claseId) {
+  if (!alumno.cuota_al_dia) {
+    showToast('Cuota vencida. No podés reservar clases.', true);
+    return;
+  }
+  const clase = clases.find(c => c.id === claseId);
+  if (!clase) return;
+
+  if (clase.reservado) {
+    clase.reservado = false;
+    clase.reservas  = Math.max(0, clase.reservas - 1);
+    showToast(`Reserva de ${clase.nombre} cancelada`);
+  } else {
+    if (clase.reservas >= clase.cupo) {
+      showToast('Sin cupos disponibles', true); return;
+    }
+    clase.reservado = true;
+    clase.reservas++;
+    showToast(`✓ ¡Reserva confirmada para ${clase.nombre}!`);
+  }
+
+  renderClases();
+  renderProximasReservas(); // sincronizar dashboard
+}
+
+// ============================================================
+// PRÓXIMAS RESERVAS — Dashboard (dinámico, sincronizado)
+// ============================================================
+function renderProximasReservas() {
+  const el       = document.getElementById('proximas-reservas');
+  const reservadas = clases.filter(c => c.reservado);
+
+  if (reservadas.length === 0) {
+    el.innerHTML = `
+      <div style="text-align:center; padding:1.5rem; color:var(--texto-muted); font-size:0.88rem;">
+        No tenés clases reservadas.<br>
+        <span style="color:var(--acento); cursor:pointer; font-weight:600;"
+          onclick="showView('reservas', document.querySelector('.nav-item:nth-child(3)'))">
+          → Reservar una clase
+        </span>
+      </div>`;
+    return;
+  }
+
+  el.innerHTML = reservadas.map(c => `
+    <div class="clase-card">
+      <div class="clase-card-header">
+        <div class="clase-nombre">${c.nombre}</div>
+        <span class="status-badge status-pagado">Confirmada</span>
+      </div>
+      <div class="clase-horario">📆 ${c.dia} · ${c.horario} hs</div>
+      <div class="clase-profe">👤 ${c.profe}</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// RENDERIZAR PAGOS
+// ============================================================
+function renderPagos() {
+  const tbody = document.getElementById('pagos-tbody');
+  tbody.innerHTML = pagos.map(p => `
+    <tr>
+      <td>${p.periodo}</td>
+      <td><strong>${p.monto}</strong></td>
+      <td>${p.fecha}</td>
+      <td><span class="status-badge status-${p.estado}">${p.estado.charAt(0).toUpperCase() + p.estado.slice(1)}</span></td>
+      <td>
+        ${p.estado === 'pagado'
+          ? '<span style="font-size:0.75rem;color:var(--verde)">✓ Enviado</span>'
+          : '<span style="font-size:0.75rem;color:var(--texto-muted)">— Pendiente</span>'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ============================================================
+// UPLOAD COMPROBANTE
+// ============================================================
+function handleFileUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  // En producción: supabase.storage.from('comprobantes_pagos').upload(...)
+  const preview = document.getElementById('upload-preview');
+  preview.textContent = `✓ Archivo seleccionado: ${file.name} (${(file.size / 1024).toFixed(0)} KB). En producción se sube a Supabase Storage.`;
+  showToast('Comprobante listo para enviar');
+}
+
+// ============================================================
+// GUARDAR MÉTRICA
+// ============================================================
+function guardarMetrica() {
+  const peso = document.getElementById('m-peso').value;
+  if (!peso) { showToast('Ingresá al menos el peso', true); return; }
+
+  const altura = document.getElementById('m-altura').value || 175;
+  const imc = peso && altura ? (peso / ((altura / 100) ** 2)).toFixed(1) : '—';
+  const hoy = new Date().toLocaleDateString('es-AR');
+
+  const tbody = document.getElementById('metricas-tbody');
+  const newRow = document.createElement('tr');
+  newRow.innerHTML = `
+    <td><strong>${hoy}</strong></td>
+    <td>${peso} kg</td>
+    <td>${imc}</td>
+    <td>${document.getElementById('m-cintura').value || '—'} cm</td>
+    <td>${document.getElementById('m-brazo').value || '—'} cm</td>
+  `;
+  tbody.insertBefore(newRow, tbody.firstChild);
+  showToast('✓ Medición guardada correctamente');
+
+  // Reset form
+  ['m-peso','m-altura','m-pecho','m-cintura','m-cadera','m-brazo','m-muslo'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============================================================
+// LOGOUT
+// ============================================================
+function logout() {
+  if (window.sb) window.sb.auth.signOut();
+  window.location.href = 'landing.html';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PowerGym — Portal Profesor</title>
+<style>
+  :root {
+    --negro: #0a0a0a;
+    --gris-oscuro: #111827;
+    --gris-medio: #1f2937;
+    --gris-claro: #374151;
+    --acento: #8b5cf6;         /* violeta — color distintivo del rol profesor */
+    --acento2: #6d28d9;
+    --blanco: #ffffff;
+    --texto-muted: #9ca3af;
+    --verde: #10b981;
+    --rojo: #ef4444;
+    --azul: #3b82f6;
+    --amarillo: #f59e0b;
+    --gradiente: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--negro);
+    color: var(--blanco);
+    display: flex; min-height: 100vh;
+  }
+
+  /* ========== SIDEBAR ========== */
+  .sidebar {
+    width: 240px; min-height: 100vh;
+    background: var(--gris-oscuro);
+    border-right: 1px solid rgba(255,255,255,0.06);
+    display: flex; flex-direction: column;
+    padding: 1.5rem 0;
+    position: fixed; top: 0; left: 0; z-index: 100;
+  }
+
+  .sidebar-logo {
+    font-size: 1.2rem; font-weight: 900; padding: 0 1.5rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .sidebar-logo span {
+    background: var(--gradiente);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sidebar-role-tag {
+    font-size: 0.62rem; color: var(--acento);
+    font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+  }
+
+  .sidebar-user {
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .user-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--gradiente);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1rem; color: var(--blanco);
+    margin-bottom: 0.6rem;
+  }
+  .user-name  { font-weight: 700; font-size: 0.9rem; }
+  .user-esp   { font-size: 0.75rem; color: var(--acento); margin-top: 0.2rem; }
+  .user-clases { font-size: 0.72rem; color: var(--texto-muted); margin-top: 0.1rem; }
+
+  .sidebar-nav { padding: 1rem 0; flex: 1; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.7rem 1.5rem;
+    color: var(--texto-muted); cursor: pointer;
+    font-size: 0.88rem; font-weight: 500;
+    transition: background 0.2s, color 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--blanco); }
+  .nav-item.active {
+    background: rgba(139,92,246,0.1); color: var(--acento);
+    border-left-color: var(--acento);
+  }
+  .nav-item .icon { width: 18px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .btn-logout {
+    width: 100%; padding: 0.55rem;
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 8px; color: #fca5a5; font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .btn-logout:hover { background: rgba(239,68,68,0.2); }
+
+  /* ========== MAIN ========== */
+  .main { margin-left: 240px; flex: 1; padding: 2rem; }
+
+  .page-header { margin-bottom: 1.8rem; }
+  .page-title  { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.3px; }
+  .page-sub    { color: var(--texto-muted); font-size: 0.87rem; margin-top: 0.2rem; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ========== CARDS GRID ========== */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 1rem; margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px; padding: 1.3rem;
+  }
+  .stat-card-label { font-size: 0.72rem; color: var(--texto-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.4rem; }
+  .stat-card-value { font-size: 1.7rem; font-weight: 900; line-height: 1; }
+  .stat-card-sub   { font-size: 0.75rem; color: var(--texto-muted); margin-top: 0.3rem; }
+
+  /* ========== PANEL ========== */
+  .panel {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px; overflow: hidden;
+    margin-bottom: 1.2rem;
+  }
+  .panel-header {
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .panel-title { font-weight: 700; font-size: 0.95rem; }
+  .panel-body  { padding: 1.2rem; }
+
+  /* ========== TABLA ========== */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .data-table th {
+    background: rgba(255,255,255,0.03);
+    padding: 0.65rem 1rem; text-align: left;
+    font-weight: 600; color: var(--texto-muted);
+    font-size: 0.72rem; text-transform: uppercase;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .data-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* ========== BADGES ========== */
+  .badge {
+    display: inline-block; padding: 0.2rem 0.6rem;
+    border-radius: 50px; font-size: 0.7rem; font-weight: 700;
+  }
+  .badge-presente  { background: rgba(16,185,129,0.2);  color: #6ee7b7; }
+  .badge-ausente   { background: rgba(239,68,68,0.2);   color: #fca5a5; }
+  .badge-tarde     { background: rgba(245,158,11,0.2);  color: #fcd34d; }
+  .badge-pagado    { background: rgba(16,185,129,0.2);  color: #6ee7b7; }
+  .badge-pendiente { background: rgba(245,158,11,0.2);  color: #fcd34d; }
+  .badge-clase     { background: rgba(139,92,246,0.2);  color: #c4b5fd; }
+
+  /* ========== BOTONES ========== */
+  .btn {
+    padding: 0.5rem 1rem; border-radius: 8px;
+    font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    border: none; transition: opacity 0.2s, transform 0.2s;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+  }
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-primary { background: var(--gradiente); color: var(--blanco); }
+  .btn-success { background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.3); color: var(--verde); }
+  .btn-danger  { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3);  color: #fca5a5; }
+  .btn-blue    { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: var(--azul); }
+  .btn-sm      { padding: 0.3rem 0.7rem; font-size: 0.75rem; }
+
+  /* ========== FILTRO DÍAS HORARIO ========== */
+  .dia-filter-btn {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--texto-muted);
+  }
+  .dia-filter-btn.active {
+    background: rgba(139,92,246,0.15);
+    border-color: var(--acento);
+    color: var(--acento);
+  }
+
+  /* ========== HORARIO SEMANAL ========== */
+  .horario-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .clase-card {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-left: 4px solid var(--acento);
+    border-radius: 12px; padding: 1.1rem;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+  .clase-card:hover { transform: translateY(-2px); border-color: var(--acento); }
+  .clase-card.hoy  { border-left-color: var(--verde); background: rgba(16,185,129,0.05); }
+  .clase-card.llena { border-left-color: var(--rojo); }
+
+  .clase-card-dia      { font-size: 0.7rem; color: var(--texto-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.3rem; }
+  .clase-card-nombre   { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.2rem; }
+  .clase-card-horario  { font-size: 0.82rem; color: var(--texto-muted); margin-bottom: 0.5rem; }
+  .clase-card-cupos    { font-size: 0.78rem; display: flex; justify-content: space-between; }
+
+  .cupos-bar {
+    width: 100%; height: 4px; background: rgba(255,255,255,0.08);
+    border-radius: 2px; margin-top: 0.5rem; overflow: hidden;
+  }
+  .cupos-fill {
+    height: 100%; border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  /* ========== ASISTENCIA ========== */
+  .asistencia-header {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    align-items: center; margin-bottom: 1.2rem;
+  }
+
+  .asistencia-selector {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 0.6rem 1rem;
+    color: var(--blanco); font-size: 0.88rem;
+  }
+
+  .asistencia-alumno {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.2s;
+  }
+  .asistencia-alumno:last-child { border-bottom: none; }
+  .asistencia-alumno:hover { background: rgba(255,255,255,0.02); }
+
+  .alumno-info { display: flex; align-items: center; gap: 0.8rem; }
+
+  .mini-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--gradiente);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: 700; color: var(--blanco);
+    flex-shrink: 0;
+  }
+
+  .alumno-nombre { font-weight: 600; font-size: 0.88rem; }
+  .alumno-dni    { font-size: 0.72rem; color: var(--texto-muted); }
+
+  .asistencia-btns { display: flex; gap: 0.4rem; }
+
+  .asist-btn {
+    padding: 0.3rem 0.7rem; border-radius: 6px;
+    font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: transparent; color: var(--texto-muted);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .asist-btn.active-presente { background: rgba(16,185,129,0.2);  border-color: rgba(16,185,129,0.4); color: var(--verde); }
+  .asist-btn.active-tarde    { background: rgba(245,158,11,0.2);  border-color: rgba(245,158,11,0.4); color: var(--amarillo); }
+  .asist-btn.active-ausente  { background: rgba(239,68,68,0.15);  border-color: rgba(239,68,68,0.3);  color: #fca5a5; }
+
+  .asistencia-stats {
+    display: flex; gap: 1.5rem; padding: 0.8rem 1rem;
+    background: rgba(255,255,255,0.02);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.8rem;
+  }
+
+  /* ========== ALUMNOS ========== */
+  .alumno-detail-card {
+    background: var(--gris-medio);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px; padding: 1.2rem;
+    display: flex; align-items: flex-start; gap: 1rem;
+  }
+
+  .alumno-big-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--gradiente);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; font-weight: 800; color: var(--blanco);
+    flex-shrink: 0;
+  }
+
+  .alumno-detail-info { flex: 1; }
+  .alumno-detail-nombre { font-weight: 700; font-size: 0.95rem; }
+  .alumno-detail-meta   { font-size: 0.78rem; color: var(--texto-muted); margin-top: 0.2rem; }
+  .alumno-detail-tags   { display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap; }
+
+  .nota-textarea {
+    width: 100%;
+    background: var(--gris-oscuro);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 0.6rem 0.8rem;
+    color: var(--blanco); font-size: 0.85rem;
+    resize: vertical; min-height: 70px;
+    transition: border-color 0.2s;
+  }
+  .nota-textarea:focus { outline: none; border-color: var(--acento); }
+
+  /* ========== HONORARIOS ========== */
+  .honorario-hero {
+    background: var(--gris-medio);
+    border: 2px solid rgba(139,92,246,0.3);
+    border-radius: 16px; padding: 1.8rem;
+    text-align: center; margin-bottom: 1.5rem;
+  }
+  .honorario-label { font-size: 0.72rem; color: var(--texto-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.4rem; }
+  .honorario-monto { font-size: 2.5rem; font-weight: 900; color: var(--verde); }
+  .honorario-mes   { font-size: 0.85rem; color: var(--texto-muted); margin-top: 0.2rem; }
+
+  .honorario-breakdown {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.8rem; margin-top: 1.2rem;
+  }
+  .hon-item {
+    background: rgba(255,255,255,0.03); border-radius: 10px; padding: 0.8rem;
+    text-align: left;
+  }
+  .hon-label { font-size: 0.72rem; color: var(--texto-muted); margin-bottom: 0.2rem; }
+  .hon-value { font-size: 1rem; font-weight: 800; }
+
+  /* ========== NOVEDADES ========== */
+  .novedad-card {
+    display: flex; gap: 0.8rem;
+    padding: 0.8rem;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    margin-bottom: 0.6rem;
+    align-items: flex-start;
+  }
+  .novedad-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 0.1rem; }
+  .novedad-titulo { font-weight: 600; font-size: 0.87rem; }
+  .novedad-desc   { font-size: 0.78rem; color: var(--texto-muted); margin-top: 0.1rem; }
+  .novedad-fecha  { font-size: 0.7rem; color: var(--texto-muted); margin-top: 0.3rem; }
+
+  /* ========== FORM ========== */
+  .field label { display: block; font-size: 0.75rem; color: var(--texto-muted); margin-bottom: 0.3rem; }
+  .field input, .field select {
+    width: 100%;
+    background: var(--gris-oscuro); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 0.6rem 0.8rem;
+    color: var(--blanco); font-size: 0.88rem;
+    transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--acento); }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.8rem; }
+
+  /* ========== MODAL ========== */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 2000;
+    background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--gris-medio); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px; padding: 2rem; width: 100%; max-width: 600px;
+    max-height: 85vh; overflow-y: auto;
+    position: relative; animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+  .modal-close {
+    position: absolute; top: 1rem; right: 1.2rem;
+    background: none; border: none; color: var(--texto-muted);
+    font-size: 1.5rem; cursor: pointer;
+  }
+  .modal-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 1.2rem; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--verde); color: var(--negro);
+    padding: 0.8rem 1.4rem; border-radius: 10px;
+    font-weight: 700; font-size: 0.88rem; z-index: 9999;
+    transform: translateY(100px); opacity: 0;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { background: var(--rojo); color: var(--blanco); }
+
+  /* Progress asistencia total */
+  .progress-ring {
+    width: 80px; height: 80px;
+    position: relative; flex-shrink: 0;
+  }
+  .progress-ring svg { transform: rotate(-90deg); }
+  .progress-ring-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 0.85rem; font-weight: 800;
+  }
+  .progress-ring-sub { font-size: 0.55rem; color: var(--texto-muted); }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .main { margin-left: 0; }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+</head>
+<body>
+
+<!-- ========== SIDEBAR ========== -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span>⚡ PowerGym</span>
+    <div class="sidebar-role-tag">Portal Profesor</div>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-avatar" id="profe-avatar">PM</div>
+    <div class="user-name"   id="profe-nombre">Pablo Martínez</div>
+    <div class="user-esp"    id="profe-esp">🚴 Spinning · Cardio</div>
+    <div class="user-clases" id="profe-clases">8 clases esta semana</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" onclick="showView('dashboard', this)">
+      <span class="icon">🏠</span> Inicio
+    </div>
+    <div class="nav-item" onclick="showView('horario', this)">
+      <span class="icon">📅</span> Mi Horario
+    </div>
+    <div class="nav-item" onclick="showView('asistencia', this)">
+      <span class="icon">✅</span> Tomar Asistencia
+    </div>
+    <div class="nav-item" onclick="showView('alumnos', this)">
+      <span class="icon">👥</span> Mis Alumnos
+    </div>
+    <div class="nav-item" onclick="showView('honorarios', this)">
+      <span class="icon">💰</span> Mis Honorarios
+    </div>
+    <div class="nav-item" onclick="showView('novedades', this)">
+      <span class="icon">📋</span> Novedades
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn-logout" onclick="logout()">← Cerrar Sesión</button>
+  </div>
+</aside>
+
+<!-- ========== MAIN ========== -->
+<main class="main">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="view active" id="view-dashboard">
+    <div class="page-header">
+      <div class="page-title">¡Hola, <span id="greeting-profe">Pablo</span>! 🏋️</div>
+      <div class="page-sub" id="fecha-hoy-dash">Lunes 22 de Junio, 2026</div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="stat-card">
+        <div class="stat-card-label">Clases hoy</div>
+        <div class="stat-card-value" style="color:var(--acento)">3</div>
+        <div class="stat-card-sub">07:00 · 18:00 · 19:30</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Alumnos a cargo</div>
+        <div class="stat-card-value" style="color:var(--azul)">74</div>
+        <div class="stat-card-sub">en todas mis clases</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Asistencia promedio</div>
+        <div class="stat-card-value" style="color:var(--verde)">87%</div>
+        <div class="stat-card-sub">este mes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Honorario Junio</div>
+        <div class="stat-card-value" style="color:var(--amarillo)">$150.000</div>
+        <div class="stat-card-sub">Pendiente de pago</div>
+      </div>
+    </div>
+
+    <!-- Layout 2 columnas -->
+    <div style="display:grid; grid-template-columns:1fr 340px; gap:1.2rem; align-items:start;">
+
+      <!-- Clases de hoy -->
+      <div>
+        <div style="font-weight:700; margin-bottom:0.8rem;">📅 Clases de hoy</div>
+        <div id="clases-hoy-list"></div>
+
+        <!-- Último asistencia tomada -->
+        <div style="font-weight:700; margin:1.2rem 0 0.8rem;">📊 Asistencia reciente</div>
+        <div class="panel">
+          <table class="data-table">
+            <thead>
+              <tr><th>Clase</th><th>Fecha</th><th>Presentes</th><th>Ausentes</th><th>% Asist.</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>🚴 Spinning</td><td>20/06/2026</td>
+                <td><span style="color:var(--verde); font-weight:700">16</span></td>
+                <td><span style="color:var(--rojo)">4</span></td>
+                <td><span class="badge badge-presente">80%</span></td>
+              </tr>
+              <tr>
+                <td>🚴 Spinning</td><td>18/06/2026</td>
+                <td><span style="color:var(--verde); font-weight:700">18</span></td>
+                <td><span style="color:var(--rojo)">2</span></td>
+                <td><span class="badge badge-presente">90%</span></td>
+              </tr>
+              <tr>
+                <td>⚡ Funcional</td><td>17/06/2026</td>
+                <td><span style="color:var(--verde); font-weight:700">14</span></td>
+                <td><span style="color:var(--rojo)">4</span></td>
+                <td><span class="badge badge-tarde">78%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Novedades rápidas -->
+      <div>
+        <div style="font-weight:700; margin-bottom:0.8rem;">🔔 Novedades</div>
+        <div class="novedad-card">
+          <div class="novedad-icon">💳</div>
+          <div>
+            <div class="novedad-titulo">Liquidación disponible</div>
+            <div class="novedad-desc">Tu honorario de Junio fue calculado y está pendiente de pago.</div>
+            <div class="novedad-fecha">Hace 2 días</div>
+          </div>
+        </div>
+        <div class="novedad-card">
+          <div class="novedad-icon">📣</div>
+          <div>
+            <div class="novedad-titulo">Nueva reserva de clase</div>
+            <div class="novedad-desc">3 nuevos alumnos reservaron tu Spinning del martes 07:00.</div>
+            <div class="novedad-fecha">Hace 4 horas</div>
+          </div>
+        </div>
+        <div class="novedad-card">
+          <div class="novedad-icon">⚠️</div>
+          <div>
+            <div class="novedad-titulo">Alumno con 3 ausencias</div>
+            <div class="novedad-desc">Lucas García lleva 3 ausencias consecutivas en tus clases.</div>
+            <div class="novedad-fecha">Hace 1 semana</div>
+          </div>
+        </div>
+        <div class="novedad-card">
+          <div class="novedad-icon">🎉</div>
+          <div>
+            <div class="novedad-titulo">Spinning — cupo lleno</div>
+            <div class="novedad-desc">Tu clase del lunes 07:00 está con 20/20 reservas.</div>
+            <div class="novedad-fecha">Ayer</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== HORARIO ===== -->
+  <div class="view" id="view-horario">
+    <div class="page-header">
+      <div class="page-title">📅 Mi Horario Semanal</div>
+      <div class="page-sub">Clases asignadas · Semana del 22 al 28 de Junio</div>
+    </div>
+
+    <!-- Día selector -->
+    <div style="display:flex; gap:0.5rem; margin-bottom:1.5rem; flex-wrap:wrap;" id="horario-dias-btns">
+      <button class="btn btn-sm dia-filter-btn active" onclick="filterDia('todos', this)">Todos</button>
+      <button class="btn btn-sm dia-filter-btn" onclick="filterDia('Lunes', this)">Lunes</button>
+      <button class="btn btn-sm dia-filter-btn" onclick="filterDia('Martes', this)">Martes</button>
+      <button class="btn btn-sm dia-filter-btn" onclick="filterDia('Miércoles', this)">Miércoles</button>
+      <button class="btn btn-sm dia-filter-btn" onclick="filterDia('Jueves', this)">Jueves</button>
+      <button class="btn btn-sm dia-filter-btn" onclick="filterDia('Viernes', this)">Viernes</button>
+      <button class="btn btn-sm dia-filter-btn" onclick="filterDia('Sábado', this)">Sábado</button>
+    </div>
+
+    <div class="horario-grid" id="horario-grid"></div>
+  </div>
+
+  <!-- ===== ASISTENCIA ===== -->
+  <div class="view" id="view-asistencia">
+    <div class="page-header">
+      <div class="page-title">✅ Tomar Asistencia</div>
+      <div class="page-sub">Registrá la presencia de cada alumno en tu clase</div>
+    </div>
+
+    <div class="asistencia-header">
+      <div class="field" style="flex:1; min-width:200px;">
+        <label>Seleccionar clase</label>
+        <select class="asistencia-selector" id="asist-clase-select" onchange="cambiarClaseAsistencia()">
+          <option value="c1">🚴 Spinning — Lunes 07:00</option>
+          <option value="c2">🚴 Spinning — Miércoles 07:00</option>
+          <option value="c3">🚴 Spinning — Viernes 07:00</option>
+          <option value="c4">⚡ Funcional — Martes 19:30</option>
+          <option value="c5">⚡ Funcional — Jueves 19:30</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Fecha</label>
+        <input type="date" id="asist-fecha" class="asistencia-selector">
+      </div>
+      <button class="btn btn-success" onclick="guardarAsistencia()">💾 Guardar Asistencia</button>
+    </div>
+
+    <!-- Marcar todos -->
+    <div style="display:flex; gap:0.5rem; margin-bottom:0.8rem;">
+      <button class="btn btn-sm btn-success" onclick="marcarTodos('presente')">✓ Todos Presentes</button>
+      <button class="btn btn-sm btn-danger"  onclick="marcarTodos('ausente')">✗ Todos Ausentes</button>
+    </div>
+
+    <div class="panel">
+      <div id="asistencia-list"></div>
+      <div class="asistencia-stats" id="asistencia-stats">
+        <span>✅ Presentes: <strong id="cnt-presente" style="color:var(--verde)">0</strong></span>
+        <span>⚠️ Tardes: <strong id="cnt-tarde" style="color:var(--amarillo)">0</strong></span>
+        <span>❌ Ausentes: <strong id="cnt-ausente" style="color:var(--rojo)">0</strong></span>
+        <span>Total: <strong id="cnt-total">0</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ALUMNOS ===== -->
+  <div class="view" id="view-alumnos">
+    <div class="page-header">
+      <div class="page-title">👥 Mis Alumnos</div>
+      <div class="page-sub">Alumnos que asisten a mis clases</div>
+    </div>
+
+    <div style="display:flex; gap:0.8rem; margin-bottom:1.2rem; flex-wrap:wrap; align-items:center;">
+      <input type="text" placeholder="🔎 Buscar por nombre o DNI..."
+        style="flex:1; min-width:200px; background:var(--gris-medio); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:0.6rem 1rem; color:var(--blanco); font-size:0.88rem;"
+        oninput="filterAlumnos(this.value)">
+      <select class="asistencia-selector" id="filter-clase" onchange="filterAlumnosPorClase(this.value)">
+        <option value="">Todas mis clases</option>
+        <option value="spinning">Spinning</option>
+        <option value="funcional">Funcional</option>
+      </select>
+    </div>
+
+    <div id="alumnos-grid" style="display:flex; flex-direction:column; gap:0.6rem;"></div>
+  </div>
+
+  <!-- ===== HONORARIOS ===== -->
+  <div class="view" id="view-honorarios">
+    <div class="page-header">
+      <div class="page-title">💰 Mis Honorarios</div>
+      <div class="page-sub">Historial de pagos y liquidación mensual</div>
+    </div>
+
+    <!-- Mes actual destacado -->
+    <div class="honorario-hero">
+      <div class="honorario-label">Honorario Junio 2026</div>
+      <div class="honorario-monto">$150.000</div>
+      <div class="honorario-mes"><span class="badge badge-pendiente">⏳ Pendiente de pago</span></div>
+      <div class="honorario-breakdown">
+        <div class="hon-item">
+          <div class="hon-label">Tipo de honorario</div>
+          <div class="hon-value" style="color:var(--acento)">Fijo mensual</div>
+        </div>
+        <div class="hon-item">
+          <div class="hon-label">Clases dictadas</div>
+          <div class="hon-value" style="color:var(--azul)">24 clases</div>
+        </div>
+        <div class="hon-item">
+          <div class="hon-label">Alumnos promedio</div>
+          <div class="hon-value" style="color:var(--verde)">17 / clase</div>
+        </div>
+        <div class="hon-item">
+          <div class="hon-label">% Asistencia promedio</div>
+          <div class="hon-value" style="color:var(--amarillo)">87%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">Historial de pagos</div></div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Período</th><th>Clases</th><th>Monto</th><th>Fecha Pago</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Junio 2026</td><td>24</td><td><strong>$150.000</strong></td>
+            <td>—</td>
+            <td><span class="badge badge-pendiente">Pendiente</span></td>
+          </tr>
+          <tr>
+            <td>Mayo 2026</td><td>22</td><td><strong>$150.000</strong></td>
+            <td>10/06/2026</td>
+            <td><span class="badge badge-pagado">Pagado</span></td>
+          </tr>
+          <tr>
+            <td>Abril 2026</td><td>21</td><td><strong>$140.000</strong></td>
+            <td>08/05/2026</td>
+            <td><span class="badge badge-pagado">Pagado</span></td>
+          </tr>
+          <tr>
+            <td>Marzo 2026</td><td>20</td><td><strong>$140.000</strong></td>
+            <td>10/04/2026</td>
+            <td><span class="badge badge-pagado">Pagado</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== NOVEDADES ===== -->
+  <div class="view" id="view-novedades">
+    <div class="page-header">
+      <div class="page-title">📋 Novedades y Comunicados</div>
+      <div class="page-sub">Mensajes del administrador y avisos del gimnasio</div>
+    </div>
+
+    <!-- Nueva novedad del profesor -->
+    <div class="panel" style="margin-bottom:1.2rem;">
+      <div class="panel-header"><div class="panel-title">📝 Enviar novedad al Admin</div></div>
+      <div class="panel-body">
+        <div class="form-grid" style="margin-bottom:0.8rem;">
+          <div class="field">
+            <label>Asunto</label>
+            <input type="text" id="nov-asunto" placeholder="Ej: Solicitud de material">
+          </div>
+          <div class="field">
+            <label>Tipo</label>
+            <select id="nov-tipo">
+              <option>📋 Novedad operativa</option>
+              <option>🛠️ Solicitud de material</option>
+              <option>🤒 Aviso de ausencia</option>
+              <option>💡 Sugerencia</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0.8rem;">
+          <label>Mensaje</label>
+          <textarea class="nota-textarea" id="nov-mensaje" placeholder="Escribí tu mensaje aquí..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="enviarNovedad()">📤 Enviar</button>
+      </div>
+    </div>
+
+    <!-- Feed de comunicados -->
+    <div style="font-weight:700; margin-bottom:0.8rem;">Comunicados recibidos</div>
+
+    <div class="novedad-card" style="border:1px solid rgba(139,92,246,0.2);">
+      <div class="novedad-icon">📣</div>
+      <div>
+        <div class="novedad-titulo">Reunión de staff — Miércoles 21 hs</div>
+        <div class="novedad-desc">Recordatorio: hay reunión de profesores el miércoles 25/06 a las 21:00 hs. Tema: evaluación de cupos y nuevas clases de julio.</div>
+        <div class="novedad-fecha">Admin · 21/06/2026</div>
+      </div>
+    </div>
+    <div class="novedad-card">
+      <div class="novedad-icon">🛠️</div>
+      <div>
+        <div class="novedad-titulo">Mantenimiento de bicicletas</div>
+        <div class="novedad-desc">Las bicis del sector A estarán fuera de servicio el martes 24. Por favor reorganizá el grupo o usá el sector B.</div>
+        <div class="novedad-fecha">Admin · 19/06/2026</div>
+      </div>
+    </div>
+    <div class="novedad-card">
+      <div class="novedad-icon">📊</div>
+      <div>
+        <div class="novedad-titulo">Resultados encuesta de alumnos</div>
+        <div class="novedad-desc">Tu clase de Spinning obtuvo 4.9/5 en la encuesta mensual de satisfacción. ¡Felicitaciones!</div>
+        <div class="novedad-fecha">Admin · 15/06/2026</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Modal detalle alumno -->
+<div class="modal-overlay" id="modal-alumno">
+  <div class="modal">
+    <button class="modal-close" onclick="cerrarModal()">×</button>
+    <div class="modal-title" id="modal-alumno-title">Detalle del Alumno</div>
+    <div id="modal-alumno-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATOS SIMULADOS DEL PROFESOR
+// ============================================================
+const profesor = {
+  nombre: 'Pablo',
+  apellido: 'Martínez',
+  especialidad: 'Spinning · Cardio',
+  honorario_tipo: 'fijo',
+  honorario_monto: 150000
+};
+
+const misClases = [
+  { id:'c1', nombre:'Spinning',  emoji:'🚴', dia:'Lunes',    numDia:1, horario:'07:00-08:00', cupo:20, reservas:20, color:'#ef4444' },
+  { id:'c2', nombre:'Spinning',  emoji:'🚴', dia:'Martes',   numDia:2, horario:'07:00-08:00', cupo:20, reservas:17, color:'#ef4444' },
+  { id:'c3', nombre:'Spinning',  emoji:'🚴', dia:'Miércoles',numDia:3, horario:'07:00-08:00', cupo:20, reservas:15, color:'#ef4444' },
+  { id:'c4', nombre:'Funcional', emoji:'⚡', dia:'Martes',   numDia:2, horario:'19:30-20:30', cupo:18, reservas:12, color:'#3b82f6' },
+  { id:'c5', nombre:'Funcional', emoji:'⚡', dia:'Jueves',   numDia:4, horario:'19:30-20:30', cupo:18, reservas:14, color:'#3b82f6' },
+  { id:'c6', nombre:'Spinning',  emoji:'🚴', dia:'Viernes',  numDia:5, horario:'07:00-08:00', cupo:20, reservas:18, color:'#ef4444' },
+  { id:'c7', nombre:'Funcional', emoji:'⚡', dia:'Viernes',  numDia:5, horario:'19:30-20:30', cupo:18, reservas:9,  color:'#3b82f6' },
+  { id:'c8', nombre:'Spinning',  emoji:'🚴', dia:'Sábado',   numDia:6, horario:'09:00-10:00', cupo:20, reservas:11, color:'#ef4444' },
+];
+
+const misAlumnos = [
+  { nombre:'Juan',    apellido:'Pérez',     dni:'35123456', dias:47,  cuota:'pagado',   clases:['Spinning'], asistencia:92, ausencias:1  },
+  { nombre:'María',   apellido:'González',  dni:'37890123', dias:113, cuota:'pagado',   clases:['Spinning','Funcional'], asistencia:85, ausencias:3 },
+  { nombre:'Lucas',   apellido:'García',    dni:'40123456', dias:7,   cuota:'vencido',  clases:['Spinning'], asistencia:71, ausencias:5  },
+  { nombre:'Ana',     apellido:'Rodríguez', dni:'38765432', dias:163, cuota:'vencido',  clases:['Funcional'], asistencia:95, ausencias:0 },
+  { nombre:'Carlos',  apellido:'Martín',    dni:'36543210', dias:63,  cuota:'pagado',   clases:['Spinning'], asistencia:88, ausencias:2  },
+  { nombre:'Sofía',   apellido:'López',     dni:'41234567', dias:82,  cuota:'pendiente',clases:['Funcional'], asistencia:77, ausencias:4 },
+  { nombre:'Diego',   apellido:'Torres',    dni:'39876543', dias:29,  cuota:'pagado',   clases:['Spinning'], asistencia:100, ausencias:0 },
+  { nombre:'Valentina',apellido:'Sosa',     dni:'42345678', dias:55,  cuota:'pagado',   clases:['Spinning','Funcional'], asistencia:90, ausencias:1 },
+];
+
+// Estado asistencia por alumno (para la clase activa)
+let asistenciaEstado = {};
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  // Verificar sesión (en producción descomentar):
+  // const sesion = await requerirAuth('profesor');
+  // if (sesion) { profesor.nombre = sesion.perfil.nombre; ... }
+  // Sidebar datos
+  document.getElementById('profe-avatar').textContent  = profesor.nombre[0] + profesor.apellido[0];
+  document.getElementById('profe-nombre').textContent  = `${profesor.nombre} ${profesor.apellido}`;
+  document.getElementById('profe-esp').textContent     = `🏋️ ${profesor.especialidad}`;
+  document.getElementById('profe-clases').textContent  = `${misClases.length} clases esta semana`;
+  document.getElementById('greeting-profe').textContent = profesor.nombre;
+
+  // Fecha hoy
+  const hoy = new Date();
+  document.getElementById('fecha-hoy-dash').textContent =
+    hoy.toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+  // Fecha asistencia
+  document.getElementById('asist-fecha').valueAsDate = hoy;
+
+  renderClasesHoy();
+  renderHorario();
+  renderAsistencia();
+  renderAlumnos(misAlumnos);
+});
+
+// ============================================================
+// NAVEGACIÓN
+// ============================================================
+function showView(viewId, navEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + viewId).classList.add('active');
+  if (navEl) navEl.classList.add('active');
+}
+
+// ============================================================
+// DASHBOARD — CLASES DE HOY
+// ============================================================
+function renderClasesHoy() {
+  const hoyNum = new Date().getDay() || 7; // 0=Dom→7, 1=Lun, 2=Mar...
+  const clasesHoy = misClases.filter(c => c.numDia === hoyNum);
+
+  const container = document.getElementById('clases-hoy-list');
+  if (clasesHoy.length === 0) {
+    container.innerHTML = '<div style="color:var(--texto-muted); font-size:0.88rem; padding:1rem 0;">No tenés clases programadas para hoy.</div>';
+    return;
+  }
+
+  container.innerHTML = clasesHoy.map(c => {
+    const disponibles = c.cupo - c.reservas;
+    const pct = Math.round((c.reservas / c.cupo) * 100);
+    return `
+      <div class="clase-card ${disponibles === 0 ? 'llena' : 'hoy'}" style="margin-bottom:0.7rem; cursor:default;">
+        <div class="clase-card-dia">HOY</div>
+        <div class="clase-card-nombre">${c.emoji} ${c.nombre}</div>
+        <div class="clase-card-horario">🕐 ${c.horario}</div>
+        <div class="clase-card-cupos">
+          <span>${c.reservas} / ${c.cupo} alumnos</span>
+          <span style="color:${disponibles===0?'var(--rojo)':'var(--verde)'}">
+            ${disponibles === 0 ? '¡Llena!' : `${disponibles} cupos libres`}
+          </span>
+        </div>
+        <div class="cupos-bar">
+          <div class="cupos-fill" style="width:${pct}%; background:${disponibles===0?'var(--rojo)':'var(--verde)'};"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// HORARIO
+// ============================================================
+let diaFiltro = 'todos';
+
+function filterDia(dia, btnEl) {
+  diaFiltro = dia;
+  // Actualizar estado visual de botones
+  document.querySelectorAll('#horario-dias-btns .dia-filter-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  renderHorario();
+}
+
+function renderHorario() {
+  const clases = diaFiltro === 'todos' ? misClases : misClases.filter(c => c.dia === diaFiltro);
+  const grid = document.getElementById('horario-grid');
+
+  grid.innerHTML = clases.map(c => {
+    const disponibles = c.cupo - c.reservas;
+    const pct = Math.round((c.reservas / c.cupo) * 100);
+    return `
+      <div class="clase-card ${disponibles === 0 ? 'llena' : ''}" onclick="showToast('Abriendo detalle de ${c.nombre}...')">
+        <div class="clase-card-dia">${c.dia}</div>
+        <div class="clase-card-nombre">${c.emoji} ${c.nombre}</div>
+        <div class="clase-card-horario">🕐 ${c.horario}</div>
+        <div class="clase-card-cupos">
+          <span>${c.reservas} / ${c.cupo} alumnos</span>
+          <span style="color:${disponibles===0?'var(--rojo)':disponibles<=3?'var(--amarillo)':'var(--verde)'}">
+            ${disponibles === 0 ? '¡Llena!' : `${disponibles} libres`}
+          </span>
+        </div>
+        <div class="cupos-bar">
+          <div class="cupos-fill" style="width:${pct}%; background:${disponibles===0?'var(--rojo)':disponibles<=3?'var(--amarillo)':'var(--verde)'};"></div>
+        </div>
+        <div style="margin-top:0.8rem; display:flex; gap:0.4rem;">
+          <button class="btn btn-sm btn-success" onclick="event.stopPropagation(); irAsistencia('${c.id}')">✅ Asistencia</button>
+          <button class="btn btn-sm btn-blue" onclick="event.stopPropagation(); verAlumnosClase('${c.id}')">👥 Alumnos</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function irAsistencia(claseId) {
+  document.getElementById('asist-clase-select').value = claseId;
+  showView('asistencia', document.querySelectorAll('.nav-item')[2]);
+  cambiarClaseAsistencia();
+}
+
+// ============================================================
+// ASISTENCIA
+// ============================================================
+function getAlumnosParaClase() {
+  const claseId = document.getElementById('asist-clase-select').value;
+  const clase = misClases.find(c => c.id === claseId);
+  if (!clase) return misAlumnos;
+  return misAlumnos.filter(a => a.clases.some(cl => cl.toLowerCase().includes(clase.nombre.toLowerCase())));
+}
+
+function cambiarClaseAsistencia() {
+  asistenciaEstado = {};
+  renderAsistencia();
+}
+
+function renderAsistencia() {
+  const alumnos = getAlumnosParaClase();
+  const container = document.getElementById('asistencia-list');
+
+  container.innerHTML = alumnos.map(a => `
+    <div class="asistencia-alumno" id="row-${a.dni}">
+      <div class="alumno-info">
+        <div class="mini-avatar">${a.nombre[0]}${a.apellido[0]}</div>
+        <div>
+          <div class="alumno-nombre">${a.apellido}, ${a.nombre}</div>
+          <div class="alumno-dni">DNI: ${a.dni}</div>
+        </div>
+      </div>
+      <div class="asistencia-btns">
+        <button class="asist-btn" id="btn-p-${a.dni}" onclick="setAsistencia('${a.dni}','presente')">✓ Presente</button>
+        <button class="asist-btn" id="btn-t-${a.dni}" onclick="setAsistencia('${a.dni}','tarde')">⚡ Tarde</button>
+        <button class="asist-btn" id="btn-a-${a.dni}" onclick="setAsistencia('${a.dni}','ausente')">✗ Ausente</button>
+      </div>
+    </div>
+  `).join('');
+
+  // Restaurar estados previos
+  Object.entries(asistenciaEstado).forEach(([dni, estado]) => {
+    actualizarBtnVisual(dni, estado);
+  });
+
+  actualizarContadores();
+}
+
+function setAsistencia(dni, estado) {
+  asistenciaEstado[dni] = estado;
+  actualizarBtnVisual(dni, estado);
+  actualizarContadores();
+}
+
+function actualizarBtnVisual(dni, estado) {
+  ['presente', 'tarde', 'ausente'].forEach(e => {
+    const btn = document.getElementById(`btn-${e[0]}-${dni}`);
+    if (btn) btn.className = `asist-btn${e === estado ? ' active-' + e : ''}`;
+  });
+}
+
+function marcarTodos(estado) {
+  const alumnos = getAlumnosParaClase();
+  alumnos.forEach(a => { asistenciaEstado[a.dni] = estado; });
+  renderAsistencia();
+}
+
+function actualizarContadores() {
+  const vals = Object.values(asistenciaEstado);
+  document.getElementById('cnt-presente').textContent = vals.filter(v => v === 'presente').length;
+  document.getElementById('cnt-tarde').textContent    = vals.filter(v => v === 'tarde').length;
+  document.getElementById('cnt-ausente').textContent  = vals.filter(v => v === 'ausente').length;
+  document.getElementById('cnt-total').textContent    = getAlumnosParaClase().length;
+}
+
+function guardarAsistencia() {
+  const alumnos = getAlumnosParaClase();
+  const sinRegistrar = alumnos.filter(a => !asistenciaEstado[a.dni]);
+  if (sinRegistrar.length > 0) {
+    showToast(`Falta registrar ${sinRegistrar.length} alumno(s)`, true);
+    return;
+  }
+  // En producción: INSERT en tabla asistencia con supabase
+  showToast('✓ Asistencia guardada correctamente');
+}
+
+// ============================================================
+// ALUMNOS
+// ============================================================
+function renderAlumnos(lista) {
+  const container = document.getElementById('alumnos-grid');
+  container.innerHTML = lista.map(a => {
+    const cuotaClass = a.cuota === 'pagado' ? 'badge-pagado' : a.cuota === 'vencido' ? 'badge-ausente' : 'badge-pendiente';
+    const cuotaText  = a.cuota === 'pagado' ? '✓ Al día' : a.cuota === 'vencido' ? '⚠ Vencida' : '⏳ Pendiente';
+    const asistColor = a.asistencia >= 90 ? 'var(--verde)' : a.asistencia >= 75 ? 'var(--amarillo)' : 'var(--rojo)';
+
+    return `
+      <div class="alumno-detail-card" onclick="verDetalleAlumno('${a.dni}')">
+        <div class="alumno-big-avatar">${a.nombre[0]}${a.apellido[0]}</div>
+        <div class="alumno-detail-info">
+          <div class="alumno-detail-nombre">${a.apellido}, ${a.nombre}</div>
+          <div class="alumno-detail-meta">DNI: ${a.dni} · ${a.dias} días activo</div>
+          <div class="alumno-detail-tags">
+            ${a.clases.map(cl => `<span class="badge badge-clase">${cl}</span>`).join('')}
+            <span class="badge ${cuotaClass}">${cuotaText}</span>
+            <span style="font-size:0.72rem; color:${asistColor}; font-weight:700;">${a.asistencia}% asist.</span>
+            ${a.ausencias >= 3 ? `<span class="badge badge-ausente">⚠ ${a.ausencias} ausencias</span>` : ''}
+          </div>
+        </div>
+        <button class="btn btn-blue btn-sm" onclick="event.stopPropagation(); verDetalleAlumno('${a.dni}')">Ver →</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function getAlumnosFiltrados() {
+  const q       = (document.getElementById('filter-clase').previousElementSibling?.value || '').toLowerCase();
+  const clase   = document.getElementById('filter-clase').value.toLowerCase();
+  const textBox = document.querySelector('#view-alumnos input[type="text"]');
+  const texto   = textBox ? textBox.value.toLowerCase() : '';
+
+  return misAlumnos.filter(a => {
+    const matchTexto = !texto || (a.nombre + ' ' + a.apellido + ' ' + a.dni).toLowerCase().includes(texto);
+    const matchClase = !clase  || a.clases.some(cl => cl.toLowerCase().includes(clase));
+    return matchTexto && matchClase;
+  });
+}
+
+function filterAlumnos(q) {
+  renderAlumnos(getAlumnosFiltrados());
+}
+
+function filterAlumnosPorClase(clase) {
+  renderAlumnos(getAlumnosFiltrados());
+}
+
+function verDetalleAlumno(dni) {
+  const a = misAlumnos.find(x => x.dni === dni);
+  if (!a) return;
+
+  const asistColor = a.asistencia >= 90 ? 'var(--verde)' : a.asistencia >= 75 ? 'var(--amarillo)' : 'var(--rojo)';
+  const cuotaClass = a.cuota === 'pagado' ? 'badge-pagado' : a.cuota === 'vencido' ? 'badge-ausente' : 'badge-pendiente';
+
+  document.getElementById('modal-alumno-title').textContent = `${a.apellido}, ${a.nombre}`;
+  document.getElementById('modal-alumno-body').innerHTML = `
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.8rem; margin-bottom:1.2rem;">
+      <div class="stat-card">
+        <div class="stat-card-label">Días activo</div>
+        <div class="stat-card-value" style="color:var(--acento); font-size:1.4rem;">${a.dias}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Asistencia</div>
+        <div class="stat-card-value" style="color:${asistColor}; font-size:1.4rem;">${a.asistencia}%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Ausencias</div>
+        <div class="stat-card-value" style="color:${a.ausencias>=3?'var(--rojo)':'var(--texto-muted)'}; font-size:1.4rem;">${a.ausencias}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Cuota</div>
+        <div class="stat-card-value" style="font-size:1rem; margin-top:0.3rem;"><span class="badge ${cuotaClass}">${a.cuota}</span></div>
+      </div>
+    </div>
+
+    <div style="font-weight:700; font-size:0.85rem; margin-bottom:0.5rem;">Clases que asiste</div>
+    <div style="display:flex; gap:0.4rem; margin-bottom:1.2rem;">
+      ${a.clases.map(cl => `<span class="badge badge-clase">${cl}</span>`).join('')}
+    </div>
+
+    <div style="font-weight:700; font-size:0.85rem; margin-bottom:0.5rem;">📝 Nota del profesor</div>
+    <textarea class="nota-textarea" id="nota-${a.dni}" placeholder="Escribí observaciones sobre este alumno..."></textarea>
+    <button class="btn btn-primary" style="margin-top:0.6rem;" onclick="guardarNota('${a.dni}')">💾 Guardar nota</button>
+
+    ${a.ausencias >= 3 ? `
+      <div style="margin-top:1rem; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); border-radius:10px; padding:0.8rem; font-size:0.83rem;">
+        ⚠️ <strong>Alumno con ausencias frecuentes.</strong> Se recomienda notificar al administrador.
+        <button class="btn btn-danger btn-sm" style="margin-top:0.5rem;" onclick="showToast('Notificación enviada al Admin')">Notificar Admin</button>
+      </div>
+    ` : ''}
+  `;
+
+  document.getElementById('modal-alumno').classList.add('active');
+}
+
+function guardarNota(dni) {
+  const nota = document.getElementById(`nota-${dni}`).value.trim();
+  if (!nota) { showToast('Escribí una nota primero', true); return; }
+  // En producción: UPDATE en tabla perfiles o tabla notas_profesor
+  showToast('✓ Nota guardada correctamente');
+}
+
+function verAlumnosClase(claseId) {
+  const clase = misClases.find(c => c.id === claseId);
+  if (!clase) return;
+  const alumnos = misAlumnos.filter(a => a.clases.some(cl => cl.toLowerCase().includes(clase.nombre.toLowerCase())));
+
+  document.getElementById('modal-alumno-title').textContent = `👥 Alumnos — ${clase.emoji} ${clase.nombre} ${clase.dia}`;
+  document.getElementById('modal-alumno-body').innerHTML = `
+    <div style="margin-bottom:0.8rem; color:var(--texto-muted); font-size:0.85rem;">
+      ${alumnos.length} alumnos · ${clase.horario}
+    </div>
+    ${alumnos.map(a => {
+      const asistColor = a.asistencia >= 90 ? 'var(--verde)' : a.asistencia >= 75 ? 'var(--amarillo)' : 'var(--rojo)';
+      return `
+        <div class="asistencia-alumno" style="padding:0.6rem 0;">
+          <div class="alumno-info">
+            <div class="mini-avatar">${a.nombre[0]}${a.apellido[0]}</div>
+            <div>
+              <div class="alumno-nombre">${a.apellido}, ${a.nombre}</div>
+              <div class="alumno-dni">DNI: ${a.dni} · <span style="color:${asistColor}">${a.asistencia}% asist.</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('')}
+  `;
+  document.getElementById('modal-alumno').classList.add('active');
+}
+
+function cerrarModal() {
+  document.getElementById('modal-alumno').classList.remove('active');
+}
+
+// ============================================================
+// NOVEDADES
+// ============================================================
+function enviarNovedad() {
+  const asunto  = document.getElementById('nov-asunto').value.trim();
+  const mensaje = document.getElementById('nov-mensaje').value.trim();
+  if (!asunto || !mensaje) { showToast('Completá asunto y mensaje', true); return; }
+  // En producción: INSERT en tabla novedades
+  document.getElementById('nov-asunto').value  = '';
+  document.getElementById('nov-mensaje').value = '';
+  showToast('✓ Novedad enviada al administrador');
+}
+
+// ============================================================
+// LOGOUT
+// ============================================================
+function logout() {
+  if (window.sb) window.sb.auth.signOut();
+  window.location.href = 'landing.html';
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Cerrar modal
+document.getElementById('modal-alumno').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-alumno')) cerrarModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
+</script>
+</body>
+</html>
